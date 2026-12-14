@@ -1,0 +1,42 @@
+name: Build OneHome Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Unpack uploaded zip if present
+        run: |
+          shopt -s nullglob
+          zips=( *.zip )
+          if [ ${#zips[@]} -gt 0 ]; then
+            echo "Unpacking ${zips[0]}"
+            unzip -o "${zips[0]}" -x ".github/*"
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compile Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload OneHome-Launcher.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneHome-Launcher-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
